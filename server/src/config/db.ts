@@ -1,4 +1,4 @@
-import { Pool, type PoolConfig } from 'pg';
+import { Pool, type PoolClient, type PoolConfig } from 'pg';
 import { env } from './env.js';
 
 /**
@@ -14,7 +14,7 @@ export function parsePostgresUrl(rawUrl: string, sslMode = 'auto', schema = 'hmt
   const searchPathOpt = `-c search_path=${schema},public,extensions`;
 
   if (!match) {
-    return { connectionString: trimmed, options: searchPathOpt };
+    return { connectionString: trimmed };
   }
 
   let [, user, password, host, portStr, database] = match;
@@ -27,6 +27,7 @@ export function parsePostgresUrl(rawUrl: string, sslMode = 'auto', schema = 'hmt
   }
 
   const isLocal = host === 'localhost' || host === '127.0.0.1' || host === 'postgres';
+  const isPooler = host.includes('pooler.supabase.com');
   const useSsl = sslMode === 'true' || (sslMode === 'auto' && !isLocal);
 
   return {
@@ -36,14 +37,15 @@ export function parsePostgresUrl(rawUrl: string, sslMode = 'auto', schema = 'hmt
     port: portStr ? Number(portStr) : 5432,
     database,
     ssl: useSsl ? { rejectUnauthorized: false } : undefined,
-    options: searchPathOpt,
-    max: 15,
+    options: isPooler ? undefined : searchPathOpt,
+    max: process.env.VERCEL ? 5 : 15,
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 10000,
   };
 }
 
 let pool: Pool | null = null;
+const initializedClients = new WeakSet<PoolClient>();
 
 export function getPool(): Pool {
   if (!pool) {
@@ -55,17 +57,31 @@ export function getPool(): Pool {
   return pool;
 }
 
+async function ensureSearchPath(client: PoolClient) {
+  if (!initializedClients.has(client)) {
+    await client.query(`SET search_path TO "${env.dbSchema}", public, extensions`);
+    initializedClients.add(client);
+  }
+}
+
 export async function query<T extends Record<string, unknown> = Record<string, unknown>>(
   text: string,
   params?: unknown[]
 ) {
-  return getPool().query<T>(text, params);
+  const client = await getPool().connect();
+  try {
+    await ensureSearchPath(client);
+    return await client.query<T>(text, params);
+  } finally {
+    client.release();
+  }
 }
 
-export async function withTransaction<T>(fn: (client: import('pg').PoolClient) => Promise<T>): Promise<T> {
+export async function withTransaction<T>(fn: (client: PoolClient) => Promise<T>): Promise<T> {
   const client = await getPool().connect();
   try {
     await client.query('BEGIN');
+    await client.query(`SET LOCAL search_path TO "${env.dbSchema}", public, extensions`);
     const result = await fn(client);
     await client.query('COMMIT');
     return result;
