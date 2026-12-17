@@ -32,7 +32,11 @@ export async function seedDatabase() {
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (
+  typeof import.meta !== 'undefined' &&
+  import.meta.url &&
+  process.argv[1] === fileURLToPath(import.meta.url)
+) {
   seedDatabase()
     .then(() => {
       console.log('[seed] Complete');

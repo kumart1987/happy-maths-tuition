@@ -50,6 +50,14 @@ export function createApp() {
   app.use('/api/auth/login', loginLimiter);
 
   app.get('/api/health', async (_req, res) => {
+    if (!env.databaseUrl) {
+      return res.status(500).json({
+        ok: false,
+        service: 'hmt-api',
+        database: 'unconfigured',
+        error: 'DATABASE_URL environment variable is not set',
+      });
+    }
     try {
       await getPool().query('SELECT 1');
       res.json({ ok: true, service: 'hmt-api', database: 'connected' });

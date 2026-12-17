@@ -4,7 +4,10 @@ import { fileURLToPath } from 'node:url';
 import { getPool } from '../config/db.js';
 import { env } from '../config/env.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const __dirname =
+  typeof import.meta !== 'undefined' && import.meta.url
+    ? path.dirname(fileURLToPath(import.meta.url))
+    : process.cwd();
 const migrationsDir = path.join(__dirname, 'migrations');
 
 export async function runMigrations() {
@@ -52,7 +55,11 @@ export async function runMigrations() {
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (
+  typeof import.meta !== 'undefined' &&
+  import.meta.url &&
+  process.argv[1] === fileURLToPath(import.meta.url)
+) {
   runMigrations()
     .then(() => {
       console.log('[migrate] Complete');

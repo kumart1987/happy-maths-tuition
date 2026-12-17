@@ -1,12 +1,14 @@
 import fs from 'node:fs/promises';
+import express from 'express';
 import { env } from './config/env.js';
-import { runMigrations } from './db/migrate.js';
-import { seedDatabase } from './db/seed.js';
 import { createApp } from './app.js';
 
-const app = createApp();
+const app: express.Express = createApp();
 
 async function start() {
+  const { runMigrations } = await import('./db/migrate.js');
+  const { seedDatabase } = await import('./db/seed.js');
+
   await fs.mkdir(env.uploadDir, { recursive: true });
   await runMigrations();
   await seedDatabase();
