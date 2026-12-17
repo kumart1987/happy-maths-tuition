@@ -1,0 +1,13 @@
+services:
+  api:
+    build: ./server
+    ports:
+      - "4000:4000"
+    env_file:
+      - ./server/.env
+    volumes:
+      - hmt_uploads:/app/uploads
+    restart: unless-stopped
+
+volumes:
+  hmt_uploads:
