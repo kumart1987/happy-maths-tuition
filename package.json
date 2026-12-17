@@ -2,6 +2,10 @@
   "name": "happy-maths-tuition",
   "version": "1.0.0",
   "private": true,
+  "workspaces": [
+    "server",
+    "web"
+  ],
   "description": "Happy Maths Tuition (HMT) - Mobile-first PWA + Portable PostgreSQL REST API",
   "scripts": {
     "install:all": "npm --prefix server install && npm --prefix web install",

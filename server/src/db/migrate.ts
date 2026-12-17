@@ -4,6 +4,16 @@ import { getPool } from '../config/db.js';
 import { env } from '../config/env.js';
 
 const migrationsDir = path.join(__dirname, 'migrations');
+const fallbackMigrationsDir = path.resolve(__dirname, '../src/db/migrations');
+
+async function resolveMigrationsDir(): Promise<string> {
+  try {
+    await fs.access(migrationsDir);
+    return migrationsDir;
+  } catch {
+    return fallbackMigrationsDir;
+  }
+}
 
 export async function runMigrations() {
   const pool = getPool();
@@ -18,7 +28,8 @@ export async function runMigrations() {
     )
   `);
 
-  const files = (await fs.readdir(migrationsDir))
+  const resolvedDir = await resolveMigrationsDir();
+  const files = (await fs.readdir(resolvedDir))
     .filter((f) => f.endsWith('.sql'))
     .sort();
 
@@ -32,7 +43,7 @@ export async function runMigrations() {
       console.log(`[migrate] Skipping already applied: ${file}`);
       continue;
     }
-    const sql = await fs.readFile(path.join(migrationsDir, file), 'utf8');
+    const sql = await fs.readFile(path.join(resolvedDir, file), 'utf8');
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
