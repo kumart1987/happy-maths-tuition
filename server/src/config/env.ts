@@ -1,10 +1,8 @@
 import dotenv from 'dotenv';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-if (!process.env.VERCEL && typeof import.meta !== 'undefined' && import.meta.url) {
-  const __dirname = path.dirname(fileURLToPath(import.meta.url));
+if (!process.env.VERCEL) {
   dotenv.config({ path: path.resolve(__dirname, '../../.env') });
   dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
 }

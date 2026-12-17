@@ -1,11 +1,9 @@
 import bcrypt from 'bcryptjs';
-import { fileURLToPath } from 'node:url';
 import { getPool } from '../config/db.js';
 import { runMigrations } from './migrate.js';
 
 /**
- * Seeds default Admin login (mobile: 9000000001) and optional sample data
- * only if no admin exists yet. Safe and idempotent.
+ * Seeds default Admin login (mobile: 9000000001) only if no admin exists yet.
  */
 export async function seedDatabase() {
   await runMigrations();
@@ -32,11 +30,7 @@ export async function seedDatabase() {
   }
 }
 
-if (
-  typeof import.meta !== 'undefined' &&
-  import.meta.url &&
-  process.argv[1] === fileURLToPath(import.meta.url)
-) {
+if (require.main === module) {
   seedDatabase()
     .then(() => {
       console.log('[seed] Complete');
