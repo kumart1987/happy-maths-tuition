@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import ExcelJS from 'exceljs';
+import type ExcelJS from 'exceljs';
 import { z } from 'zod';
 import { query } from '../config/db.js';
 import { requireAuth, requireRole, tutorHasBatch } from '../middleware/auth.js';
@@ -49,7 +49,14 @@ router.get('/export', requireAuth, requireRole('admin', 'tutor'), async (req, re
       if (!ok) return res.status(403).json({ error: 'You do not teach this batch' });
     }
 
-    const wb = new ExcelJS.Workbook();
+    const excelMod = await import('exceljs');
+    const WorkbookCtor =
+      excelMod.default?.Workbook ||
+      (excelMod as unknown as { Workbook?: typeof ExcelJS.Workbook }).Workbook;
+    if (!WorkbookCtor) {
+      throw new Error('ExcelJS Workbook constructor unavailable');
+    }
+    const wb = new WorkbookCtor();
     wb.creator = 'Happy Maths Tuition';
     wb.created = new Date();
 

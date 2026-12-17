@@ -22,6 +22,7 @@ import settingsRoutes from './routes/settings.js';
 export function createApp() {
   const app = express();
 
+  app.set('trust proxy', 1);
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 
   const origins = env.allowedOrigin.split(',').map((o) => o.trim()).filter(Boolean);
@@ -45,6 +46,7 @@ export function createApp() {
     max: 40,
     standardHeaders: true,
     legacyHeaders: false,
+    validate: { trustProxy: false, xForwardedForHeader: false },
     message: { error: 'Too many login requests, please try again later.' },
   });
   app.use('/api/auth/login', loginLimiter);
