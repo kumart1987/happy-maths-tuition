@@ -37,13 +37,13 @@ npm test
 ## Deploy to Vercel (Frontend + API)
 
 1. Push this repository to GitHub (`server/.env` is gitignored and never uploaded).
-2. Import the GitHub repository in Vercel (keep the Root Directory as `.` — `vercel.json` builds both `server` and `web`).
+2. Import the GitHub repository in Vercel (keep the Root Directory as `.` — `vercel.json` configures both the `frontend` (`web`) and `backend` (`server`) Vercel Services).
 3. Add these **Environment Variables** in Vercel Project Settings:
    - `DATABASE_URL` = your PostgreSQL connection string
    - `JWT_SECRET` = a long random secret string
    - `DB_SCHEMA` = `hmt`
    - `DB_SSL` = `auto`
-4. Deploy. All `/api/*` requests are served by `api/index.ts` and the PWA frontend is served from `web/dist`.
+4. Deploy. All `/api/*` requests are routed to the `backend` Express service (`server/src/index.ts`) and the PWA frontend is served from the `frontend` Vite service (`web`).
 
 > Note: On serverless platforms like Vercel, `/tmp` is ephemeral for uploaded homework files; for long-term file persistence, pair with object storage or run `server/` on a persistent host/Docker.
 
